@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d9bf0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TweetGen" />
+  <meta name="description" content="AI se viral news tweets banao" />
+  <title>TweetGen AI 📰</title>
+  <link rel="manifest" href="#" />
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #7d8590;
+      --blue: #1d9bf0;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --purple: #8b5cf6;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-logo {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .topbar-logo span { font-size: 20px; }
+    .topbar-logo h1 { font-size: 18px; font-weight: 800; color: var(--blue); }
+    .install-btn {
+      background: var(--blue); border: none; color: #fff;
+      padding: 8px 16px; border-radius: 100px; font-size: 13px;
+      font-weight: 700; cursor: pointer; font-family: inherit;
+      display: none;
+    }
+    .install-btn.show { display: block; }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
+
+    /* Mode toggle */
+    .toggle {
+      display: flex; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 16px;
+    }
+    .toggle-btn {
+      flex: 1; padding: 10px; border: none; border-radius: 9px;
+      background: transparent; color: var(--muted);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .toggle-btn.active { background: var(--blue); color: #fff; }
+
+    /* Input card */
+    .input-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; margin-bottom: 20px;
+    }
+    textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 14px 16px;
+      font-size: 15px; outline: none; resize: none;
+      font-family: inherit; line-height: 1.6;
+    }
+    textarea::placeholder { color: #484f58; }
+    textarea:focus { border-color: var(--blue); }
+    .error { color: var(--red); font-size: 14px; margin-top: 10px; }
+    .gen-btn {
+      margin-top: 14px; width: 100%; background: var(--blue);
+      border: none; border-radius: 10px; color: #fff;
+      padding: 15px; font-size: 16px; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Loading */
+    .loading {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 60px 20px; text-align: center;
+      display: none;
+    }
+    .loading.show { display: block; }
+    .loading-icon { font-size: 40px; animation: pulse 1.5s ease-in-out infinite; display: block; margin-bottom: 14px; }
+    .loading p { color: var(--text); font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .loading small { color: var(--muted); font-size: 13px; }
+
+    /* Results */
+    #results { display: none; }
+    #results.show { display: block; }
+
+    .article-banner {
+      background: var(--card); border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .article-banner small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+    .article-banner p { color: var(--text); font-size: 15px; font-weight: 700; margin-top: 4px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 4px; margin-bottom: 16px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px; border: none; border-radius: 9px;
+      background: transparent; color: var(--muted);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    /* Tweet Cards */
+    #tweets-panel, #hashtags-panel { display: none; }
+    #tweets-panel.show, #hashtags-panel.show { display: block; }
+
+    .tweet-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+    .tweet-card:hover { border-color: var(--blue); }
+    .tweet-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .angle-badge {
+      padding: 4px 12px; border-radius: 100px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .tweet-len { color: var(--muted); font-size: 12px; }
+    .tweet-text {
+      font-size: 16px; line-height: 1.7; color: var(--text);
+      margin-bottom: 14px;
+    }
+    .copy-btn {
+      background: #21262d; border: 1px solid var(--border);
+      color: var(--text); padding: 8px 18px; border-radius: 8px;
+      cursor: pointer; font-size: 13px; font-weight: 600;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .copy-btn.copied {
+      background: rgba(34,197,94,0.1); border-color: var(--green); color: var(--green);
+    }
+
+    /* Hashtags */
+    .hashtag-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .hash-tag {
+      background: rgba(29,155,240,0.1); border: 1px solid rgba(29,155,240,0.3);
+      color: var(--blue); padding: 8px 16px; border-radius: 100px;
+      font-size: 14px; cursor: pointer; font-weight: 600; transition: all 0.2s;
+    }
+    .hash-tag:hover { background: rgba(29,155,240,0.2); }
+    .copy-all-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: var(--blue); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .copy-all-btn.copied { background: rgba(34,197,94,0.15); color: var(--green); }
+
+    /* Empty */
+    .empty {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 60px 20px; text-align: center;
+    }
+    .empty .icon { font-size: 56px; margin-bottom: 16px; }
+    .empty h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .empty p { color: var(--muted); font-size: 14px; }
+
+    /* Install banner */
+    .install-banner {
+      background: linear-gradient(135deg, rgba(29,155,240,0.15), rgba(124,58,237,0.15));
+      border: 1px solid rgba(29,155,240,0.3);
+      border-radius: 14px; padding: 16px 20px; margin-bottom: 20px;
+      display: none; align-items: center; gap: 14px;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner-text h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .install-banner-text p { font-size: 13px; color: var(--muted); }
+    .install-banner-btn {
+      flex-shrink: 0; background: var(--blue); border: none; color: #fff;
+      padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+
+    footer { text-align: center; margin-top: 40px; color: #484f58; font-size: 12px; }
+
+    @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.7; transform:scale(1.08); } }
+  </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <span>📰</span>
+    <h1>TweetGen AI</h1>
+  </div>
+  <button class="install-btn" id="installBtn" onclick="installApp()">📲 Install App</button>
+</div>
+
+<div class="container">
+
+  <!-- Install Banner -->
+  <div class="install-banner" id="installBanner">
+    <span style="font-size:32px">📲</span>
+    <div class="install-banner-text">
+      <h3>Phone pe Install Karo!</h3>
+      <p>Home screen pe add karo — bilkul app jaisa</p>
+    </div>
+    <button class="install-banner-btn" onclick="installApp()">Install</button>
+  </div>
+
+  <!-- Mode Toggle -->
+  <div class="toggle">
+    <button class="toggle-btn active" id="urlBtn" onclick="setMode('url')">🔗 Link Paste Karo</button>
+    <button class="toggle-btn" id="topicBtn" onclick="setMode('topic')">🔍 Topic Type Karo</button>
+  </div>
+
+  <!-- Input -->
+  <div class="input-card">
+    <textarea id="inputField" rows="3"
+      placeholder="https://ndtv.com/... ya koi bhi news article link yahan paste karo"></textarea>
+    <div class="error" id="errorMsg" style="display:none"></div>
+    <button class="gen-btn" id="genBtn" onclick="generate()">⚡ News Tweets Generate Karo</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <span class="loading-icon">📡</span>
+    <p>News padh raha hun...</p>
+    <small>Simple aur clear tweets ban rahe hain!</small>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="article-banner">
+      <small>Topic / Article</small>
+      <p id="articleTitle"></p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tweetsTab" onclick="switchTab('tweets')">💬 Tweets</button>
+      <button class="tab-btn" id="hashTab" onclick="switchTab('hashtags')"># Hashtags</button>
+    </div>
+
+    <div id="tweets-panel"></div>
+    <div id="hashtags-panel" style="display:none">
+      <div class="hashtag-grid" id="hashtagGrid"></div>
+      <button class="copy-all-btn" id="copyAllBtn" onclick="copyAllHashtags()">📋 Saare Hashtags Copy Karo</button>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty" id="emptyState">
+    <div class="icon">📰</div>
+    <h3>Koi bhi news link ya topic daalo</h3>
+    <p>AI simple aur clear Hindi-English mein tweets banayega</p>
+  </div>
+
+  <footer>Simple News Tweets • Powered by AI 🤖</footer>
+</div>
+
+<script>
+  let mode = 'url';
+  let allHashtags = [];
+  let deferredPrompt = null;
+
+  // PWA Install
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBtn').classList.add('show');
+    document.getElementById('installBanner').classList.add('show');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('installBtn').classList.remove('show');
+    document.getElementById('installBanner').classList.remove('show');
+  });
+
+  async function installApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    } else {
+      // iOS instructions
+      alert('iOS pe: Share button dabao → "Add to Home Screen" select karo 📱');
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('inputField').value = '';
+    document.getElementById('urlBtn').className = 'toggle-btn' + (m === 'url' ? ' active' : '');
+    document.getElementById('topicBtn').className = 'toggle-btn' + (m === 'topic' ? ' active' : '');
+    document.getElementById('inputField').placeholder = m === 'url'
+      ? 'https://ndtv.com/... ya koi bhi news article link yahan paste karo'
+      : 'Jaise: IPL 2025, Budget 2025, Rahul Gandhi, AI news India...';
+    clearResults();
+  }
+
+  function clearResults() {
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('emptyState').style.display = 'block';
+    document.getElementById('errorMsg').style.display = 'none';
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tweetsTab').className = 'tab-btn' + (tab === 'tweets' ? ' active' : '');
+    document.getElementById('hashTab').className = 'tab-btn' + (tab === 'hashtags' ? ' active' : '');
+    document.getElementById('tweets-panel').style.display = tab === 'tweets' ? 'block' : 'none';
+    document.getElementById('hashtags-panel').style.display = tab === 'hashtags' ? 'block' : 'none';
+  }
+
+  const angleColors = {
+    Breaking: '#ef4444', Update: '#3b82f6', Explained: '#8b5cf6',
+    Facts: '#06b6d4', Impact: '#f59e0b'
+  };
+
+  async function generate() {
+    const input = document.getElementById('inputField').value.trim();
+    if (!input) { showError('Kuch toh likho ya paste karo! 😅'); return; }
+
+    document.getElementById('errorMsg').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('loading').classList.add('show');
+    document.getElementById('genBtn').disabled = true;
+    document.getElementById('genBtn').textContent = '⏳ Generating...';
+
+    const isUrl = input.startsWith('http');
+    const prompt = isUrl
+      ? `Read this article URL: ${input}\n\nGenerate 5 news-style tweets in simple Hindi-English (Hinglish) easy to understand. Style: news anchor explaining to common people — clear, factual, simple words.\n\nReturn ONLY this JSON:\n{"articleTitle":"topic here","tweets":[{"text":"tweet max 250 chars with 1-2 emojis","angle":"Breaking/Update/Explained/Facts/Impact"},{"text":"...","angle":"..."},{"text":"...","angle":"..."},{"text":"...","angle":"..."},{"text":"...","angle":"..."}],"hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5","#tag6","#tag7","#tag8","#tag9","#tag10"]}`
+      : `Search latest news about: "${input}"\n\nGenerate 5 news-style tweets in simple Hindi-English (Hinglish) easy to understand. Style: like explaining news to common person — clear, factual, simple language.\n\nReturn ONLY this JSON:\n{"articleTitle":"${input}","tweets":[{"text":"tweet max 250 chars with 1-2 emojis","angle":"Breaking/Update/Explained/Facts/Impact"},{"text":"...","angle":"..."},{"text":"...","angle":"..."},{"text":"...","angle":"..."},{"text":"...","angle":"..."}],"hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5","#tag6","#tag7","#tag8","#tag9","#tag10"]}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1500,
+          tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      const data = await res.json();
+      const fullText = (data.content || []).map(i => i.text || '').filter(Boolean).join('');
+      const match = fullText.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('parse error');
+      const parsed = JSON.parse(match[0]);
+
+      renderResults(parsed);
+    } catch(e) {
+      showError('Kuch gadbad ho gayi! Dobara try karo 🙏');
+      document.getElementById('emptyState').style.display = 'block';
+    }
+
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('genBtn').disabled = false;
+    document.getElementById('genBtn').textContent = '⚡ News Tweets Generate Karo';
+  }
+
+  function renderResults(data) {
+    document.getElementById('articleTitle').textContent = data.articleTitle || 'Trending Topic';
+    allHashtags = data.hashtags || [];
+
+    // Tweets
+    const tweetsPanel = document.getElementById('tweets-panel');
+    tweetsPanel.innerHTML = '';
+    (data.tweets || []).forEach((tweet, i) => {
+      const color = angleColors[tweet.angle] || '#1d9bf0';
+      const card = document.createElement('div');
+      card.className = 'tweet-card';
+      card.innerHTML = `
+        <div class="tweet-meta">
+          <span class="angle-badge" style="background:${color}22;border:1px solid ${color}55;color:${color}">${tweet.angle}</span>
+          <span class="tweet-len">${tweet.text.length}/280</span>
+        </div>
+        <p class="tweet-text">${tweet.text}</p>
+        <button class="copy-btn" id="copyBtn${i}" onclick="copyTweet(this, '${escapeStr(tweet.text)}', ${i})">📋 Copy Tweet + Hashtags</button>
+      `;
+      tweetsPanel.appendChild(card);
+    });
+
+    // Hashtags
+    const grid = document.getElementById('hashtagGrid');
+    grid.innerHTML = '';
+    allHashtags.forEach(tag => {
+      const span = document.createElement('span');
+      span.className = 'hash-tag';
+      span.textContent = tag;
+      span.onclick = () => { navigator.clipboard.writeText(tag); };
+      grid.appendChild(span);
+    });
+
+    document.getElementById('tweetsTab').textContent = `💬 Tweets (${data.tweets?.length || 0})`;
+    document.getElementById('hashTab').textContent = `# Hashtags (${allHashtags.length})`;
+
+    switchTab('tweets');
+    document.getElementById('results').classList.add('show');
+  }
+
+  function escapeStr(s) { return s.replace(/'/g,"&#39;").replace(/"/g,'&quot;').replace(/\n/g,' '); }
+
+  function copyTweet(btn, text, i) {
+    const withHash = text + '\n\n' + allHashtags.slice(0, 4).join(' ');
+    navigator.clipboard.writeText(withHash);
+    btn.className = 'copy-btn copied';
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => { btn.className = 'copy-btn'; btn.textContent = '📋 Copy Tweet + Hashtags'; }, 2000);
+  }
+
+  function copyAllHashtags() {
+    navigator.clipboard.writeText(allHashtags.join(' '));
+    const btn = document.getElementById('copyAllBtn');
+    btn.className = 'copy-all-btn copied';
+    btn.textContent = '✅ Saare hashtags copy ho gaye!';
+    setTimeout(() => { btn.className = 'copy-all-btn'; btn.textContent = '📋 Saare Hashtags Copy Karo'; }, 2000);
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = '⚠️ ' + msg;
+    el.style.display = 'block';
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('genBtn').disabled = false;
+    document.getElementById('genBtn').textContent = '⚡ News Tweets Generate Karo';
+  }
+</script>
+
+</body>
+</html>
